@@ -16,13 +16,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $id
  * @property string $full_name
  * @property string $employee_number
+ * @property string|null $business_unit
+ * @property string|null $account
  * @property bool $privacy_agreed
  * @property ParticipantSource $source
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read Draw|null $draw
  */
-#[Fillable(['full_name', 'employee_number', 'privacy_agreed', 'source'])]
+#[Fillable(['full_name', 'employee_number', 'business_unit', 'account', 'privacy_agreed', 'source'])]
 class Participant extends Model
 {
     /** @use HasFactory<ParticipantFactory> */

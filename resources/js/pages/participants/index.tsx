@@ -11,6 +11,8 @@ type Participant = {
     id: number;
     full_name: string;
     employee_number: string;
+    business_unit: string | null;
+    account: string | null;
     privacy_agreed: boolean;
     source: string;
     has_won: boolean;
@@ -63,8 +65,8 @@ export default function ParticipantsIndex({
                         Participants
                     </h1>
                     <p className="text-sm text-[#9eb3c0]">
-                        Import Google Form registrations — everyone who
-                        submitted is eligible until they win.
+                        Import the employee list — everyone imported is eligible
+                        until they win.
                     </p>
                 </div>
                 <p className="text-sm text-[#9eb3c0]">
@@ -76,11 +78,11 @@ export default function ParticipantsIndex({
             <div className="grid gap-6 lg:grid-cols-2">
                 <section className="border border-[#2a4558] bg-[#0f1c27]/90 p-5">
                     <h2 className="text-lg text-[#c8d6df]">
-                        Import registration CSV
+                        Import participant list
                     </h2>
                     <p className="mt-1 text-sm text-[#9eb3c0]">
-                        Expects columns: Full Name, ID Number. Privacy Notice is
-                        optional.
+                        Expects columns: EE Number, EE Name, BU, Account. The #
+                        column is ignored. CSV or XLSX.
                     </p>
                     <Form
                         {...importMethod.form()}
@@ -92,7 +94,7 @@ export default function ParticipantsIndex({
                                 <input
                                     type="file"
                                     name="file"
-                                    accept=".csv,text/csv"
+                                    accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                     required
                                     className="block w-full text-sm text-[#9eb3c0] file:mr-3 file:border-0 file:bg-[#f0d78c] file:px-3 file:py-2 file:font-semibold file:text-[#0b1520]"
                                 />
@@ -108,7 +110,7 @@ export default function ParticipantsIndex({
                                 >
                                     {processing
                                         ? 'Importing…'
-                                        : 'Upload registration CSV'}
+                                        : 'Upload participant list'}
                                 </button>
                             </>
                         )}
@@ -291,8 +293,10 @@ export default function ParticipantsIndex({
                 <table className="min-w-full text-left text-sm">
                     <thead className="bg-[#0f1c27] text-[#9eb3c0]">
                         <tr>
-                            <th className="px-4 py-3 font-medium">Name</th>
-                            <th className="px-4 py-3 font-medium">Emp No.</th>
+                            <th className="px-4 py-3 font-medium">EE Name</th>
+                            <th className="px-4 py-3 font-medium">EE Number</th>
+                            <th className="px-4 py-3 font-medium">BU</th>
+                            <th className="px-4 py-3 font-medium">Account</th>
                             <th className="px-4 py-3 font-medium">Source</th>
                             <th className="px-4 py-3 font-medium">Status</th>
                         </tr>
@@ -309,6 +313,12 @@ export default function ParticipantsIndex({
                                 <td className="px-4 py-3 font-mono tracking-wider text-[#f0d78c]">
                                     {participant.employee_number}
                                 </td>
+                                <td className="px-4 py-3 text-[#9eb3c0]">
+                                    {participant.business_unit ?? '—'}
+                                </td>
+                                <td className="px-4 py-3 text-[#9eb3c0]">
+                                    {participant.account ?? '—'}
+                                </td>
                                 <td className="px-4 py-3 capitalize text-[#9eb3c0]">
                                     {participant.source}
                                 </td>
@@ -320,7 +330,7 @@ export default function ParticipantsIndex({
                         {participants.data.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={4}
+                                    colSpan={6}
                                     className="px-4 py-8 text-center text-[#9eb3c0]"
                                 >
                                     No participants yet.

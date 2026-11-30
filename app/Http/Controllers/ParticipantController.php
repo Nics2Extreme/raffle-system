@@ -35,6 +35,8 @@ class ParticipantController extends Controller
                 'id' => $participant->id,
                 'full_name' => $participant->full_name,
                 'employee_number' => $participant->employee_number,
+                'business_unit' => $participant->business_unit,
+                'account' => $participant->account,
                 'privacy_agreed' => $participant->privacy_agreed,
                 'source' => $participant->source->value,
                 'has_won' => $participant->draw !== null,
@@ -102,7 +104,7 @@ class ParticipantController extends Controller
             report($exception);
 
             throw ValidationException::withMessages([
-                'file' => 'The CSV could not be imported. Please check the file and try again.',
+                'file' => 'The participant file could not be imported. Please check the file and try again.',
             ]);
         }
 

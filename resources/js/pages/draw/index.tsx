@@ -105,6 +105,20 @@ function timingForPrizeType(type: PrizeType | null | undefined): ReelTiming {
     };
 }
 
+function winnerNameClassName(fullName: string): string {
+    const length = fullName.trim().length;
+
+    if (length > 32) {
+        return "text-3xl sm:text-4xl lg:text-5xl";
+    }
+
+    if (length > 22) {
+        return "text-4xl sm:text-5xl lg:text-6xl";
+    }
+
+    return "text-5xl sm:text-6xl lg:text-7xl";
+}
+
 export default function DrawIndex({
     eligibleCount,
     winnerCount,
@@ -139,8 +153,10 @@ export default function DrawIndex({
                 }),
         [prizes],
     );
-    const [selectedPrizeId, setSelectedPrizeId] = useState<string>(
-        availablePrizes[0] ? String(availablePrizes[0].id) : "",
+    const prizeSelectionSeededRef = useRef(false);
+    const [selectedPrizeId, setSelectedPrizeId] = useState("");
+    const [depletedPrizeName, setDepletedPrizeName] = useState<string | null>(
+        null,
     );
     const [drawArmed, setDrawArmed] = useState(false);
 
@@ -152,19 +168,39 @@ export default function DrawIndex({
     );
 
     useEffect(() => {
-        if (
+        const selectedStillAvailable =
             selectedPrizeId !== "" &&
             availablePrizes.some(
                 (prize) => String(prize.id) === selectedPrizeId,
-            )
-        ) {
+            );
+
+        if (selectedStillAvailable) {
+            prizeSelectionSeededRef.current = true;
+
             return;
         }
 
-        setSelectedPrizeId(
-            availablePrizes[0] ? String(availablePrizes[0].id) : "",
-        );
-    }, [availablePrizes, selectedPrizeId]);
+        if (selectedPrizeId !== "") {
+            const depleted = prizes.find(
+                (prize) => String(prize.id) === selectedPrizeId,
+            );
+
+            setDepletedPrizeName(depleted?.name ?? "Selected prize");
+            setSelectedPrizeId("");
+            prizeSelectionSeededRef.current = true;
+
+            return;
+        }
+
+        if (
+            !prizeSelectionSeededRef.current &&
+            depletedPrizeName === null &&
+            availablePrizes[0]
+        ) {
+            prizeSelectionSeededRef.current = true;
+            setSelectedPrizeId(String(availablePrizes[0].id));
+        }
+    }, [availablePrizes, depletedPrizeName, prizes, selectedPrizeId]);
 
     useEffect(() => {
         setDrawArmed(false);
@@ -520,7 +556,7 @@ export default function DrawIndex({
                             ))}
                         </SlotMachine>
 
-                        <div className="min-h-24 w-full max-w-3xl text-center">
+                        <div className="flex w-full max-w-3xl shrink-0 flex-col justify-center px-2 text-center">
                             {revealedName ? (
                                 <div className="animate-[fade-up_500ms_ease-out]">
                                     <p className="text-sm uppercase tracking-[0.28em] text-[#d4a574]">
@@ -528,7 +564,7 @@ export default function DrawIndex({
                                     </p>
                                     <p
                                         ref={revealedNameRef}
-                                        className="mt-2 font-[family-name:var(--font-display)] text-5xl tracking-wide text-gold-bright drop-shadow-[0_0_24px_rgba(240,215,140,0.35)] sm:text-6xl lg:text-7xl"
+                                        className={`mt-2 break-words font-[family-name:var(--font-display)] leading-[1.1] tracking-wide text-gold-bright drop-shadow-[0_0_24px_rgba(240,215,140,0.35)] ${winnerNameClassName(revealedName)}`}
                                     >
                                         {revealedName}
                                     </p>
@@ -561,7 +597,7 @@ export default function DrawIndex({
 
                         <Form
                             {...store.form()}
-                            className="flex w-full max-w-md flex-col items-center gap-3"
+                            className="relative z-10 flex w-full max-w-md shrink-0 flex-col items-center gap-3"
                             options={{ preserveScroll: true }}
                             onStart={() => {
                                 setDrawArmed(false);
@@ -587,14 +623,30 @@ export default function DrawIndex({
                         >
                             {({ errors, processing }) => (
                                 <>
+                                    {depletedPrizeName !== null &&
+                                        selectedPrizeId === "" && (
+                                            <p
+                                                role="status"
+                                                className="w-full rounded-xl border border-[#d4a574]/60 bg-[#2a1a12] px-4 py-3 text-center text-sm text-[#f0d78c]"
+                                            >
+                                                <span className="font-semibold">
+                                                    {depletedPrizeName}
+                                                </span>{" "}
+                                                is depleted. Select the next
+                                                prize to continue.
+                                            </p>
+                                        )}
                                     <select
                                         name="prize_id"
                                         value={selectedPrizeId}
-                                        onChange={(event) =>
-                                            setSelectedPrizeId(
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            const nextId = event.target.value;
+                                            setSelectedPrizeId(nextId);
+
+                                            if (nextId !== "") {
+                                                setDepletedPrizeName(null);
+                                            }
+                                        }}
                                         required
                                         className="w-full rounded-xl border-2 border-[#c9a84c]/50 bg-[#120a0e] px-4 py-3.5 text-center text-base text-[#e8f0f5] outline-none focus:border-gold disabled:opacity-50 sm:text-lg"
                                         disabled={
@@ -603,9 +655,14 @@ export default function DrawIndex({
                                             availablePrizes.length === 0
                                         }
                                     >
-                                        {availablePrizes.length === 0 && (
+                                        {(selectedPrizeId === "" ||
+                                            availablePrizes.length === 0) && (
                                             <option value="">
-                                                No prizes remaining
+                                                {availablePrizes.length === 0
+                                                    ? "No prizes remaining"
+                                                    : depletedPrizeName !== null
+                                                      ? "Choose next prize…"
+                                                      : "Select a prize…"}
                                             </option>
                                         )}
                                         {availablePrizes.map((prize) => (
@@ -677,9 +734,6 @@ export default function DrawIndex({
                         <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-wide text-gold">
                             Recognition board
                         </h2>
-                        <p className="text-xs text-mist-dim">
-                            {winnerCount} recognized so far
-                        </p>
                     </div>
 
                     <div
